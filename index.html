@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pun Game - Match 3 Puzzle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            gap: 20px;
+        }
+
+        .score-item {
+            background: #f0f0f0;
+            padding: 15px 25px;
+            border-radius: 10px;
+            min-width: 150px;
+        }
+
+        .score-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .score-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 60px);
+            gap: 2px;
+            background: #ddd;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 0 auto 20px;
+            width: fit-content;
+        }
+
+        .cell {
+            width: 60px;
+            height: 60px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+            font-weight: bold;
+        }
+
+        .cell:hover {
+            transform: scale(1.05);
+            background: #f5f5f5;
+        }
+
+        .cell.selected {
+            border-color: #667eea;
+            border-width: 3px;
+            background: #e8eef7;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn-new-game {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-new-game:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-reset {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #ee5a52;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .info {
+            margin-top: 20px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .emoji {
+            display: inline-block;
+            width: 100%;
+            height: 100%;
+            line-height: 60px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Pun Game</h1>
+        
+        <div class="score-board">
+            <div class="score-item">
+                <div class="score-label">Score</div>
+                <div class="score-value" id="score">0</div>
+            </div>
+            <div class="score-item">
+                <div class="score-label">Moves</div>
+                <div class="score-value" id="moves">0</div>
+            </div>
+        </div>
+
+        <div class="game-board" id="gameBoard"></div>
+
+        <div class="buttons">
+            <button class="btn-new-game" onclick="newGame()">New Game</button>
+            <button class="btn-reset" onclick="resetScore()">Reset Score</button>
+        </div>
+
+        <div class="info">
+            <p>💡 Click on adjacent items to swap them.</p>
+            <p>Match 3 or more items in a row or column to remove them!</p>
+        </div>
+    </div>
+
+    <script>
+        const GRID_SIZE = 8;
+        const ITEMS = ['🍎', '🍌', '🍒', '🍊', '🍋', '🍓'];
+        
+        let grid = [];
+        let selected = null;
+        let score = 0;
+        let moves = 0;
+
+        function initializeGrid() {
+            grid = [];
+            for (let i = 0; i < GRID_SIZE; i++) {
+                grid[i] = [];
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    grid[i][j] = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+                }
+            }
+        }
+
+        function render() {
+            const gameBoard = document.getElementById('gameBoard');
+            gameBoard.innerHTML = '';
+            
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    if (selected && selected.i === i && selected.j === j) {
+                        cell.classList.add('selected');
+                    }
+                    cell.innerHTML = `<span class="emoji">${grid[i][j]}</span>`;
+                    cell.onclick = () => handleClick(i, j);
+                    gameBoard.appendChild(cell);
+                }
+            }
+            
+            document.getElementById('score').textContent = score;
+            document.getElementById('moves').textContent = moves;
+        }
+
+        function handleClick(i, j) {
+            if (selected === null) {
+                selected = { i, j };
+            } else {
+                const { i: si, j: sj } = selected;
+                if (Math.abs(si - i) + Math.abs(sj - j) === 1) {
+                    // Adjacent cells - swap
+                    [grid[si][sj], grid[i][j]] = [grid[i][j], grid[si][sj]];
+                    moves++;
+                    
+                    const matches = checkMatches();
+                    if (matches.size > 0) {
+                        score += matches.size * 10;
+                        removeMatches(matches);
+                        drop();
+                        fill();
+                        
+                        // Check for more matches
+                        setTimeout(() => {
+                            let newMatches = checkMatches();
+                            while (newMatches.size > 0) {
+                                score += newMatches.size * 10;
+                                removeMatches(newMatches);
+                                drop();
+                                fill();
+                                render();
+                                newMatches = checkMatches();
+                            }
+                        }, 300);
+                    } else {
+                        // No match - swap back
+                        [grid[si][sj], grid[i][j]] = [grid[i][j], grid[si][sj]];
+                        moves--;
+                    }
+                }
+                selected = null;
+            }
+            render();
+        }
+
+        function checkMatches() {
+            const matches = new Set();
+            
+            // Check rows
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE - 2; j++) {
+                    if (grid[i][j] === grid[i][j+1] && grid[i][j] === grid[i][j+2]) {
+                        matches.add(`${i},${j}`);
+                        matches.add(`${i},${j+1}`);
+                        matches.add(`${i},${j+2}`);
+                    }
+                }
+            }
+            
+            // Check columns
+            for (let j = 0; j < GRID_SIZE; j++) {
+                for (let i = 0; i < GRID_SIZE - 2; i++) {
+                    if (grid[i][j] === grid[i+1][j] && grid[i][j] === grid[i+2][j]) {
+                        matches.add(`${i},${j}`);
+                        matches.add(`${i+1},${j}`);
+                        matches.add(`${i+2},${j}`);
+                    }
+                }
+            }
+            
+            return matches;
+        }
+
+        function removeMatches(matches) {
+            for (const key of matches) {
+                const [i, j] = key.split(',').map(Number);
+                grid[i][j] = null;
+            }
+        }
+
+        function drop() {
+            for (let j = 0; j < GRID_SIZE; j++) {
+                const col = [];
+                for (let i = 0; i < GRID_SIZE; i++) {
+                    if (grid[i][j] !== null) {
+                        col.push(grid[i][j]);
+                    }
+                }
+                const emptyCount = GRID_SIZE - col.length;
+                for (let i = 0; i < GRID_SIZE; i++) {
+                    if (i < emptyCount) {
+                        grid[i][j] = null;
+                    } else {
+                        grid[i][j] = col[i - emptyCount];
+                    }
+                }
+            }
+        }
+
+        function fill() {
+            for (let i = 0; i < GRID_SIZE; i++) {
+                for (let j = 0; j < GRID_SIZE; j++) {
+                    if (grid[i][j] === null) {
+                        grid[i][j] = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+                    }
+                }
+            }
+        }
+
+        function newGame() {
+            score = 0;
+            moves = 0;
+            selected = null;
+            initializeGrid();
+            render();
+        }
+
+        function resetScore() {
+            score = 0;
+            moves = 0;
+            render();
+        }
+
+        // Start game
+        newGame();
+    </script>
+</body>
+</html>
